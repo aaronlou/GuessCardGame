@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#F6EBD7"/>
+  <rect x="5" y="5" width="54" height="54" rx="10" fill="none" stroke="#221E17" stroke-width="3"/>
+  <circle cx="17" cy="17" r="3" fill="#D9542F"/>
+  <text x="32" y="45" text-anchor="middle" font-family="Songti SC, serif" font-size="34" font-weight="700" fill="#221E17">词</text>
+</svg>

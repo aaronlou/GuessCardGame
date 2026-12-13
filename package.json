@@ -1,0 +1,24 @@
+{
+  "name": "cibudayi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c yellow,cyan \"pnpm --filter @cibudayi/server dev\" \"pnpm --filter @cibudayi/web dev\"",
+    "dev:server": "pnpm --filter @cibudayi/server dev",
+    "dev:web": "pnpm --filter @cibudayi/web dev",
+    "build": "pnpm --filter @cibudayi/server build && pnpm --filter @cibudayi/web build",
+    "start": "pnpm --filter @cibudayi/server start",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

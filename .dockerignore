@@ -1,0 +1,17 @@
+.git
+.gitignore
+.dockerignore
+.DS_Store
+node_modules
+**/node_modules
+dist
+**/dist
+.env
+.env.*
+!.env.example
+docs
+coverage
+*.log
+test-results
+playwright-report
+.pnpm-store

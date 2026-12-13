@@ -1,0 +1,21 @@
+# Caddy site block for guesscardgame.evergrow.club
+# Append this block to the existing /etc/caddy/Caddyfile. Do not replace the file.
+# The app container is bound to 127.0.0.1:18081 by compose.prod.yaml.
+
+guesscardgame.evergrow.club {
+	encode zstd gzip
+
+	request_body {
+		max_size 2MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:18081
+}
