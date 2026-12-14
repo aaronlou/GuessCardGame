@@ -986,8 +986,10 @@
     font-size: 32px;
   }
 
-  .section-head .text-link {
-    font-size: 12px;
+  .section-head .text-link,
+  .section-note {
+    font-size: 11px;
+    white-space: normal;
   }
 
   .how {

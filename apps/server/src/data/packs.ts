@@ -2,6 +2,7 @@ import type { GameWord, PackMeta, WordDifficulty } from "@cibudayi/shared";
 import { toPinyin } from "../lib/pinyin.js";
 import type { RawPack } from "./types.js";
 import animals from "./packs/animals.js";
+import cartoon from "./packs/cartoon.js";
 import childhood from "./packs/childhood.js";
 import daily from "./packs/daily.js";
 import family from "./packs/family.js";
@@ -17,6 +18,7 @@ export const RAW_PACKS: RawPack[] = [
   idioms,
   screen,
   childhood,
+  cartoon,
   family,
   travel,
 ];

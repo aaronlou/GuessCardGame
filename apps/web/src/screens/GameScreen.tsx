@@ -188,7 +188,11 @@ export const GameScreen = ({ match, onCorrect, onSkip, onEndTurn, onExit }: Game
                   <div className="word-card__top">
                     <span className="word-card__eye">描述者看这里</span>
                     <span className={cn("word-card__pack", card.sourcePackName && "is-reserve")}>
-                      {card.sourcePackName ? `加时补充 · ${card.sourcePackName}` : match.settings.pack.name}
+                      {card.sourcePackName === "AI 现场出题"
+                        ? card.sourcePackName
+                        : card.sourcePackName
+                          ? `加时补充 · ${card.sourcePackName}`
+                          : match.settings.pack.name}
                     </span>
                   </div>
                   <div className="word-card__center">

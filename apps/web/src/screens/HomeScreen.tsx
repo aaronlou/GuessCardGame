@@ -11,13 +11,11 @@ interface HomeScreenProps {
   packsStatus: "loading" | "ready" | "error";
   packsError: string | null;
   stats: LocalStats;
-  aiConfigured: boolean | null;
   soundOn: boolean;
   onToggleSound: () => void;
   onRetryPacks: () => void;
   onStart: () => void;
   onPickPack: (pack: PackMeta) => void;
-  onAi: () => void;
   onRules: () => void;
 }
 
@@ -28,19 +26,16 @@ export const HomeScreen = ({
   packsStatus,
   packsError,
   stats,
-  aiConfigured,
   soundOn,
   onToggleSound,
   onRetryPacks,
   onStart,
   onPickPack,
-  onAi,
   onRules,
 }: HomeScreenProps) => (
   <div className="home">
     <SiteHeader
       onHome={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      onAi={onAi}
       onRules={onRules}
       soundOn={soundOn}
       onToggleSound={onToggleSound}
@@ -78,11 +73,6 @@ export const HomeScreen = ({
             <button type="button" className="btn btn--primary btn--xl" onClick={onStart}>
               今晚开一局
               <ArrowRight size={21} />
-            </button>
-            <button type="button" className="btn btn--plain btn--lg" onClick={onAi}>
-              <Sparkles size={18} />
-              让 AI 出个题
-              {aiConfigured === false && <span className="btn__status">待配置</span>}
             </button>
           </div>
 
@@ -173,10 +163,7 @@ export const HomeScreen = ({
             <p className="eyebrow">PICK A DECK</p>
             <h2 id="shelf-title">今晚，聊哪个方向？</h2>
           </div>
-          <button type="button" className="text-link" onClick={onAi}>
-            没有想聊的？让 AI 造一个
-            <ArrowRight size={17} />
-          </button>
+          <span className="section-note">每一局自动出新题 · 历史不重复</span>
         </div>
 
         {packsStatus === "loading" && (
@@ -254,27 +241,23 @@ export const HomeScreen = ({
           <div className="ai-band__copy">
             <p className="eyebrow eyebrow--light">
               <Sparkles size={15} />
-              POWERED BY DEEPSEEK
+              AI IN THE KITCHEN
             </p>
             <h2 id="ai-title">
-              词穷了？
+              每一局，
               <br />
-              让 AI 现场造一个。
+              都是一副新题。
             </h2>
             <p>
-              给一个主题，DeepSeek 会写出一整副家庭题库。比如「太空探险」「我家的猫」
-              「办公室黑话」，越具体越好玩。
+              不用单独选“AI 出题”。你只要选今晚想聊的主题，DeepSeek 会在后台现写一批新词。
+              进过场的词会记住，以后不再出现。
             </p>
             <div className="ai-band__chips">
-              <span>太空探险</span>
-              <span>春节回谁家</span>
-              <span>恐龙时代</span>
-              <span>办公室黑话</span>
+              <span>哈利波特</span>
+              <span>麦小米的烦恼</span>
+              <span>超级小猫</span>
+              <span>今晚聊什么</span>
             </div>
-            <button type="button" className="btn btn--mustard btn--lg" onClick={onAi}>
-              去造一副
-              <ArrowRight size={19} />
-            </button>
           </div>
           <div className="ai-band__demo" aria-hidden>
             <div className="ai-demo__top">

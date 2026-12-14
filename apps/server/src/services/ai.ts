@@ -76,6 +76,11 @@ const normalizeExclude = (exclude: string[] | undefined): string[] => {
   return Array.from(new Set(exclude.map((word) => word.trim()).filter(Boolean))).slice(0, 80);
 };
 
+const normalizeInspiration = (inspiration: string[] | undefined): string[] => {
+  if (!inspiration?.length) return [];
+  return Array.from(new Set(inspiration.map((word) => word.trim()).filter(Boolean))).slice(0, 12);
+};
+
 const resolveDifficultyLevel = (input: AiPackRequest): number => {
   const raw = input.difficultyLevel ?? gameDifficultyToAiLevel(input.difficulty);
   return Math.min(5, Math.max(1, Math.round(raw)));
@@ -93,6 +98,7 @@ const buildPrompt = (input: AiPackRequest, count: number, level: number): string
   const profile = getAiDifficultyProfile(level);
   const [easyShare, mediumShare, hardShare] = profile.mix;
   const excluded = normalizeExclude(input.exclude);
+  const inspiration = normalizeInspiration(input.inspiration);
   return [
     "你是中文家庭派对游戏「词不达意」的金牌出题人。",
     `请围绕主题「${theme}」创作 ${count} 个用于口头描述猜词的中文词条。`,
@@ -107,6 +113,9 @@ const buildPrompt = (input: AiPackRequest, count: number, level: number): string
     `请让三个难度档都出现，比例约为 简单 ${easyShare}%、中等 ${mediumShare}%、较难 ${hardShare}%。`,
     `${count} 个词里每个难度档至少出现 2 个，并打乱顺序，不要把所有简单词或难题堆在一起。`,
     "",
+    inspiration.length
+      ? `家庭喜欢的内容参考：${inspiration.join("、")}。围绕主题自然取材，不要强行堆砌。`
+      : "",
     "必须遵守：",
     "1. 词语具体、接地气、可以不用道具就描述出来，合家欢、安全、无冒犯。",
     "2. 不要生僻字，不要只靠视觉才能猜的抽象名词，不要超过 10 个汉字。",

@@ -1,10 +1,8 @@
 import { Brand } from "./Brand";
 import { SoundToggle } from "./SoundToggle";
-import { Sparkles } from "./Icons";
 
 interface SiteHeaderProps {
   onHome: () => void;
-  onAi: () => void;
   onRules: () => void;
   soundOn: boolean;
   onToggleSound: () => void;
@@ -12,7 +10,6 @@ interface SiteHeaderProps {
 
 export const SiteHeader = ({
   onHome,
-  onAi,
   onRules,
   soundOn,
   onToggleSound,
@@ -22,10 +19,6 @@ export const SiteHeader = ({
     <nav className="site-nav" aria-label="主导航">
       <button type="button" className="site-nav__link" onClick={onRules}>
         玩法
-      </button>
-      <button type="button" className="site-nav__link" onClick={onAi}>
-        <Sparkles size={16} />
-        AI 造词局
       </button>
       <SoundToggle enabled={soundOn} onToggle={onToggleSound} withLabel />
     </nav>

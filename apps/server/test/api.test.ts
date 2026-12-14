@@ -4,19 +4,22 @@ import { createApp } from "../src/app.js";
 import type { AppConfig } from "../src/config.js";
 import type { AiService } from "../src/services/ai.js";
 
-const testConfig: AppConfig = {
+const makeConfig = (): AppConfig => ({
   port: 0,
   host: "127.0.0.1",
   isProduction: false,
   corsOrigins: ["http://localhost:5173"],
   webDist: "/tmp/cibudayi-no-web-build",
+  dataFile: `/tmp/cibudayi-api-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.json`,
+  accessPasscode: "test-code",
+  sessionSecret: "test-session-secret",
   deepseek: {
     apiKey: undefined,
     baseUrl: "https://api.deepseek.com",
     model: "deepseek-chat",
     timeoutMs: 1000,
   },
-};
+});
 
 const fakePack: AiPack = {
   id: "ai-test",
@@ -44,12 +47,30 @@ const fakeAiService: AiService = {
   generate: async () => fakePack,
 };
 
+const getAuthCookie = async (app: Awaited<ReturnType<typeof createApp>>): Promise<string> => {
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/access/unlock",
+    payload: { code: "test-code" },
+  });
+  expect(response.statusCode).toBe(200);
+  const setCookie = response.headers["set-cookie"];
+  const raw = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+  return String(raw).split(";")[0] ?? "";
+};
+
 describe("词不达意 API", () => {
   let app: Awaited<ReturnType<typeof createApp>>;
+  let authCookie = "";
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const authed = (options: any) =>
+    app.inject({ ...options, headers: { ...(options.headers ?? {}), cookie: authCookie } });
 
   beforeAll(async () => {
-    app = await createApp({ config: testConfig, logger: false });
+    app = await createApp({ config: makeConfig(), logger: false });
     await app.ready();
+    authCookie = await getAuthCookie(app);
   });
 
   afterAll(async () => {
@@ -61,15 +82,32 @@ describe("词不达意 API", () => {
     expect(response.statusCode).toBe(200);
     const body = response.json();
     expect(body.ok).toBe(true);
-    expect(body.packCount).toBe(8);
+    expect(body.packCount).toBe(9);
     expect(body.aiConfigured).toBe(false);
+    expect(body.globalWordsUsed).toBe(0);
+  });
+
+  it("requires access for packs and deals", async () => {
+    const packs = await app.inject({ method: "GET", url: "/api/packs" });
+    expect(packs.statusCode).toBe(401);
+    expect(packs.json().error.code).toBe("ACCESS_REQUIRED");
+
+    const session = await app.inject({ method: "GET", url: "/api/access/session" });
+    expect(session.json().unlocked).toBe(false);
+
+    const deal = await app.inject({
+      method: "POST",
+      url: "/api/game/deal",
+      payload: { packId: "daily", count: 8 },
+    });
+    expect(deal.statusCode).toBe(401);
   });
 
   it("lists all curated packs with playable metadata", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/packs" });
+    const response = await authed({ method: "GET", url: "/api/packs" });
     expect(response.statusCode).toBe(200);
     const { packs } = response.json();
-    expect(packs).toHaveLength(8);
+    expect(packs).toHaveLength(9);
     for (const pack of packs) {
       expect(pack.wordCount).toBeGreaterThanOrEqual(40);
       expect(pack.sampleWords).toHaveLength(3);
@@ -77,88 +115,74 @@ describe("词不达意 API", () => {
     }
   });
 
-  it("deals unique words with pinyin for a pack", async () => {
-    const response = await app.inject({
-      method: "GET",
-      url: "/api/packs/animals/words?difficulty=classic&count=20",
-    });
-    expect(response.statusCode).toBe(200);
-    const { pack, words } = response.json();
-    expect(pack.id).toBe("animals");
-    expect(words).toHaveLength(20);
-    expect(new Set(words.map((word: { word: string }) => word.word)).size).toBe(20);
-    expect(words.every((word: { pinyin: string }) => word.pinyin.length > 0)).toBe(true);
-  });
-
-  it("filters spicy words to difficulty 2 or 3", async () => {
-    const response = await app.inject({
-      method: "GET",
-      url: "/api/packs/food/words?difficulty=spicy&count=200",
-    });
-    expect(response.statusCode).toBe(200);
-    const { words } = response.json();
-    expect(words.length).toBeGreaterThan(10);
-    expect(words.every((word: { difficulty: number }) => word.difficulty >= 2)).toBe(true);
-  });
-
-  it("returns friendly errors for bad input and missing packs", async () => {
-    const missing = await app.inject({
-      method: "GET",
-      url: "/api/packs/nope/words?difficulty=classic",
-    });
-    expect(missing.statusCode).toBe(404);
-    expect(missing.json().error.code).toBe("PACK_NOT_FOUND");
-
-    const badQuery = await app.inject({
-      method: "GET",
-      url: "/api/packs/daily/words?difficulty=impossible",
-    });
-    expect(badQuery.statusCode).toBe(400);
-    expect(badQuery.json().error.code).toBe("INVALID_REQUEST");
-  });
-
-  it("refuses AI generation gracefully when no key is configured", async () => {
-    const response = await app.inject({
+  it("returns a friendly error for an unknown pack", async () => {
+    const response = await authed({
       method: "POST",
-      url: "/api/ai/packs",
-      payload: { theme: "太空探险", audience: "family", difficulty: "classic", count: 24 },
+      url: "/api/game/deal",
+      payload: { packId: "nope", count: 8 },
     });
-    expect(response.statusCode).toBe(503);
-    expect(response.json().error.code).toBe("AI_NOT_CONFIGURED");
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error.code).toBe("PACK_NOT_FOUND");
+  });
+
+  it("falls back to curated words when AI is not configured", async () => {
+    const response = await authed({
+      method: "POST",
+      url: "/api/game/deal",
+      payload: { packId: "daily", difficulty: "classic", count: 8 },
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.words).toHaveLength(8);
+    expect(new Set(body.words.map((word: { word: string }) => word.word)).size).toBe(8);
+    expect(body.globalWordsUsed).toBe(8);
   });
 });
 
-describe("AI route with an injected provider", () => {
+describe("AI-first game deal with an injected provider", () => {
   let app: Awaited<ReturnType<typeof createApp>>;
+  let authCookie = "";
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const authed = (options: any) =>
+    app.inject({ ...options, headers: { ...(options.headers ?? {}), cookie: authCookie } });
 
   beforeAll(async () => {
-    app = await createApp({ config: testConfig, logger: false, aiService: fakeAiService });
+    app = await createApp({
+      config: makeConfig(),
+      logger: false,
+      aiService: fakeAiService,
+    });
     await app.ready();
+    authCookie = await getAuthCookie(app);
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it("generates and returns an AI pack", async () => {
-    const response = await app.inject({
+  it("deals AI words first, then fills/dedupes across deals", async () => {
+    const first = await authed({
       method: "POST",
-      url: "/api/ai/packs",
-      payload: { theme: "太空探险", audience: "kids", difficulty: "spicy", count: 20 },
+      url: "/api/game/deal",
+      payload: { packId: "daily", difficulty: "classic", count: 6 },
     });
-    expect(response.statusCode).toBe(201);
-    const { pack } = response.json();
-    expect(pack.name).toBe("测试词局");
-    expect(pack.words).toHaveLength(3);
-  });
+    expect(first.statusCode).toBe(200);
+    const firstWords = first.json().words as Array<{ word: string; sourcePackName?: string }>;
+    expect(firstWords).toHaveLength(6);
+    expect(firstWords.some((word) => word.sourcePackName === "AI 现场出题")).toBe(true);
 
-  it("validates the theme and count", async () => {
-    const response = await app.inject({
+    const second = await authed({
       method: "POST",
-      url: "/api/ai/packs",
-      payload: { theme: "x", audience: "family", difficulty: "classic", count: 200 },
+      url: "/api/game/deal",
+      payload: { packId: "daily", difficulty: "classic", count: 6 },
     });
-    expect(response.statusCode).toBe(400);
-    expect(response.json().error.code).toBe("INVALID_REQUEST");
+    expect(second.statusCode).toBe(200);
+    const secondWords = second.json().words as Array<{ word: string }>;
+    const overlap = secondWords.filter((word) =>
+      firstWords.some((previous) => previous.word === word.word),
+    );
+    expect(overlap).toHaveLength(0);
+    expect(second.json().globalWordsUsed).toBe(12);
   });
 });

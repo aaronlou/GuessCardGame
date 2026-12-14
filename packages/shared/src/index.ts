@@ -121,6 +121,8 @@ export interface AiPackRequest {
   difficultyLevel?: number;
   /** Words already shown in the current game; the model should avoid them. */
   exclude?: string[];
+  /** Reference words / names the model should draw inspiration from. */
+  inspiration?: string[];
   /** Skip the server cache so "换一副" can produce a new pack. */
   fresh?: boolean;
 }
@@ -134,6 +136,19 @@ export interface ApiErrorBody {
 
 export interface PackListResponse {
   packs: PackMeta[];
+}
+
+export interface GameDealRequest {
+  packId: string;
+  difficulty: GameDifficulty;
+  difficultyLevel?: number;
+  audience?: Audience;
+  count?: number;
+}
+
+export interface GameDealResponse {
+  words: GameWord[];
+  globalWordsUsed: number;
 }
 
 export interface WordListResponse {

@@ -15,6 +15,9 @@ services:
       HOST: 0.0.0.0
       PORT: "8787"
       WEB_DIST: /app/apps/web/dist
+      DATA_FILE: /app/data/seen-words.json
+    volumes:
+      - ./data:/app/data
     ports:
       - "127.0.0.1:${APP_PORT:-18081}:8787"
     init: true

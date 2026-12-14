@@ -1,7 +1,7 @@
-import type { AiPack, GameDifficulty, PackMeta } from "@cibudayi/shared";
+import type { GameDifficulty, PackMeta } from "@cibudayi/shared";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, Sparkles } from "../components/Icons";
+import { ArrowRight, Check } from "../components/Icons";
 import { PackCard } from "../components/PackCard";
 import { PackMark } from "../components/PackMark";
 import { SubHeader } from "../components/SiteHeader";
@@ -14,13 +14,11 @@ interface SetupScreenProps {
   packs: PackMeta[];
   packsStatus: "loading" | "ready" | "error";
   packsError: string | null;
-  customPack: AiPack | null;
   initialPackId: string;
   soundOn: boolean;
   onToggleSound: () => void;
   onRetryPacks: () => void;
   onBack: () => void;
-  onAi: () => void;
   onStart: (settings: MatchSettings) => Promise<void>;
 }
 
@@ -40,13 +38,11 @@ export const SetupScreen = ({
   packs,
   packsStatus,
   packsError,
-  customPack,
   initialPackId,
   soundOn,
   onToggleSound,
   onRetryPacks,
   onBack,
-  onAi,
   onStart,
 }: SetupScreenProps) => {
   const prefs: Preferences = useMemo(() => loadPreferences(), []);
@@ -64,10 +60,7 @@ export const SetupScreen = ({
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
-  const allPacks = useMemo(
-    () => (customPack ? [customPack, ...packs] : packs),
-    [customPack, packs],
-  );
+  const allPacks = useMemo(() => packs, [packs]);
   const selectedPack = allPacks.find((pack) => pack.id === selectedPackId) ?? allPacks[0];
 
   useEffect(() => {
@@ -173,7 +166,7 @@ export const SetupScreen = ({
                 <span className="step-chip">02</span>
                 <div>
                   <h2>今晚聊哪一题</h2>
-                  <p>选一个题库，或者让 DeepSeek 现写一副。</p>
+                  <p>选一个话题，DeepSeek 会在开局前写一批新题。</p>
                 </div>
               </div>
 
@@ -202,14 +195,6 @@ export const SetupScreen = ({
 
               {packsStatus !== "loading" && (
                 <div className="pack-grid pack-grid--setup" role="radiogroup" aria-label="选择题库">
-                  {customPack && (
-                    <PackCard
-                      pack={customPack}
-                      compact
-                      selected={selectedPack?.id === customPack.id}
-                      onClick={() => setSelectedPackId(customPack.id)}
-                    />
-                  )}
                   {packs.map((pack) => (
                     <PackCard
                       key={pack.id}
@@ -219,13 +204,6 @@ export const SetupScreen = ({
                       onClick={() => setSelectedPackId(pack.id)}
                     />
                   ))}
-                  <button type="button" className="pack-card pack-card--ai" onClick={onAi}>
-                    <span className="pack-card__ai-badge"><Sparkles size={16} /> AI</span>
-                    <span className="pack-card__title">
-                      <strong>{customPack ? "再写一副" : "AI 造词局"}</strong>
-                      <span>给一个主题，现场出题</span>
-                    </span>
-                  </button>
                 </div>
               )}
             </motion.section>
@@ -370,7 +348,7 @@ export const SetupScreen = ({
               >
                 {starting ? (
                   <>
-                    <span className="spinner" aria-hidden /> 正在发牌…
+                    <span className="spinner" aria-hidden /> AI 正在备题…
                   </>
                 ) : (
                   <>
@@ -379,7 +357,7 @@ export const SetupScreen = ({
                   </>
                 )}
               </button>
-              <p className="match-ticket__fine">同场不重复 · AI 提前续题 · 一家人就该一起笑</p>
+              <p className="match-ticket__fine">AI 现场出题 · 历史不重复 · 一家人就该一起笑</p>
               <div className="barcode" aria-hidden />
             </div>
           </aside>

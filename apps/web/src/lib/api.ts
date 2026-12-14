@@ -1,11 +1,9 @@
 import type {
-  AiPack,
-  AiPackRequest,
   ApiErrorBody,
-  GameDifficulty,
+  GameDealRequest,
+  GameDealResponse,
   PackMeta,
   PackListResponse,
-  WordListResponse,
 } from "@cibudayi/shared";
 
 const API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
@@ -77,6 +75,18 @@ const request = async <T>(
   return (await response.json()) as T;
 };
 
+export interface AccessSession {
+  unlocked: boolean;
+}
+
+export const fetchAccessSession = () => request<AccessSession>("/access/session");
+
+export const unlockAccess = (code: string) =>
+  request<AccessSession>("/access/unlock", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+
 export interface HealthResponse {
   ok: boolean;
   name: string;
@@ -92,24 +102,16 @@ export const fetchHealth = () => request<HealthResponse>("/health");
 export const fetchPacks = async (): Promise<PackMeta[]> =>
   (await request<PackListResponse>("/packs")).packs;
 
-export const fetchPackWords = async (
-  packId: string,
-  difficulty: GameDifficulty,
-): Promise<WordListResponse> =>
-  request<WordListResponse>(`/packs/${encodeURIComponent(packId)}/words?difficulty=${difficulty}&count=200`);
-
-export const generateAiPack = async (
-  input: AiPackRequest,
+export const dealGameWords = async (
+  input: GameDealRequest,
   signal?: AbortSignal,
-): Promise<AiPack> => {
-  const response = await request<{ pack: AiPack }>(
-    "/ai/packs",
+): Promise<GameDealResponse> =>
+  request<GameDealResponse>(
+    "/game/deal",
     {
       method: "POST",
       body: JSON.stringify(input),
       signal,
     },
-    45_000,
+    55_000,
   );
-  return response.pack;
-};

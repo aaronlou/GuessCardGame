@@ -1,9 +1,11 @@
+import { randomBytes } from "node:crypto";
 import { config as loadDotenv } from "dotenv";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));
+const ephemeralSessionSecret = randomBytes(32).toString("hex");
 
 /** Load env files from the server package and the workspace root, without overriding real env. */
 const envCandidates = [
@@ -29,6 +31,9 @@ export interface AppConfig {
   isProduction: boolean;
   corsOrigins: string[];
   webDist: string;
+  dataFile: string;
+  accessPasscode: string;
+  sessionSecret: string;
   deepseek: DeepSeekConfig;
 }
 
@@ -44,12 +49,20 @@ export const readConfig = (env: NodeJS.ProcessEnv = process.env): AppConfig => {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const accessPasscode = env.GAME_PASSCODE?.trim();
+  if (!accessPasscode) {
+    throw new Error("GAME_PASSCODE is not configured. Add it to apps/server/.env or the container environment.");
+  }
+
   return {
     port: numberFromEnv(env.PORT, 8787),
     host: env.HOST ?? "127.0.0.1",
     isProduction,
     corsOrigins,
     webDist: env.WEB_DIST ?? resolve(moduleDir, "../../web/dist"),
+    dataFile: env.DATA_FILE ?? resolve(moduleDir, "../../../data/seen-words.json"),
+    accessPasscode,
+    sessionSecret: env.SESSION_SECRET?.trim() || ephemeralSessionSecret,
     deepseek: {
       apiKey: env.DEEPSEEK_API_KEY?.trim() || undefined,
       baseUrl: env.DEEPSEEK_BASE_URL?.trim() || "https://api.deepseek.com",

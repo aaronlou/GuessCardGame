@@ -12,7 +12,7 @@ const word = (id: string, difficulty: 1 | 2 | 3): GameWord => ({
 
 describe("curated packs", () => {
   it("has 8 packs with enough words and no duplicates", () => {
-    expect(RAW_PACKS).toHaveLength(8);
+    expect(RAW_PACKS).toHaveLength(9);
     for (const pack of RAW_PACKS) {
       const words = buildWords(pack);
       expect(words.length).toBeGreaterThanOrEqual(40);

@@ -11,3 +11,8 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 .gstack/
+/data/
+deploy/PRIVATE.md
+deploy/private/
+*.pem
+*.key

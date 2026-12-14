@@ -1,18 +1,22 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 import { readConfig, type AppConfig } from "./config.js";
+import { registerAccessRoutes } from "./routes/access.js";
 import { registerApiRoutes } from "./routes/api.js";
 import { createAiService, type AiService } from "./services/ai.js";
+import { WordLedger } from "./services/ledger.js";
 
 export interface CreateAppOptions {
   config?: AppConfig;
   aiService?: AiService;
   logger?: boolean;
+  dataFile?: string;
 }
 
 export const createApp = async (options: CreateAppOptions = {}): Promise<FastifyInstance> => {
@@ -52,8 +56,16 @@ export const createApp = async (options: CreateAppOptions = {}): Promise<Fastify
     }),
   });
 
+  await app.register(cookie, { secret: config.sessionSecret });
+  await registerAccessRoutes(app, {
+    passcode: config.accessPasscode,
+    secureCookie: config.isProduction,
+  });
+
   const aiService = options.aiService ?? createAiService({ config: config.deepseek });
-  await registerApiRoutes(app, { aiService });
+  const ledger = new WordLedger(options.dataFile ?? config.dataFile);
+  ledger.load();
+  await registerApiRoutes(app, { aiService, ledger });
 
   const webIndex = join(config.webDist, "index.html");
   const hasWebBuild = existsSync(webIndex);
